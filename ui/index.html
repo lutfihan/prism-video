@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prism — Hızlı Video Dönüştürücü</title>
+  <style>/*__INLINE_CSS__*/</style>
+</head>
+<body>
+  <!-- Drag-and-drop full-window magnetic overlay -->
+  <div id="dragOverlay" class="drag-overlay" aria-hidden="true">
+    <div class="drag-pulse-ring ring-1"></div>
+    <div class="drag-pulse-ring ring-2"></div>
+    <div class="drag-overlay-card">
+      <div class="drag-overlay-icon">
+        <svg viewBox="0 0 48 48" fill="none">
+          <rect x="6" y="10" width="36" height="28" rx="7" stroke="currentColor" stroke-width="2.5"/>
+          <path d="M21 19.5L29.5 24L21 28.5V19.5Z" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="drag-overlay-title">Videoları veya Klasörleri Bırakın</div>
+      <div class="drag-overlay-sub">Birden çok video veya tüm klasör kuyruğa toplu eklenir</div>
+    </div>
+  </div>
+
+  <!-- Cinematic FLIP Theater Backdrop (z-index: 90) -->
+  <div id="theaterBackdrop" class="theater-backdrop" aria-hidden="true"></div>
+
+  <!-- Cinema Theater Floating Chrome (z-index: 98, above expanded video at z-index: 95) -->
+  <div id="theaterChrome" class="theater-chrome" aria-hidden="true">
+    <div class="theater-topbar">
+      <div class="theater-meta">
+        <span class="theater-title" id="theaterTitle">video.mp4</span>
+        <span class="theater-sub" id="theaterSub">2560 × 1440 • 60 fps</span>
+      </div>
+      <div class="theater-actions">
+        <button class="theater-pill-btn" id="btnTheaterOsFs" title="Tam Monitör Ekranı">
+          <svg viewBox="0 0 18 18" fill="none"><path d="M3.5 6.8V4.4C3.5 3.9 3.9 3.5 4.4 3.5H6.8M11.2 3.5H13.6C14.1 3.5 14.5 3.9 14.5 4.4V6.8M14.5 11.2V13.6C14.5 14.1 14.1 14.5 13.6 14.5H11.2M6.8 14.5H4.4C3.9 14.5 3.5 14.1 3.5 13.6V11.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <span>Tam Ekran</span>
+        </button>
+        <button class="theater-pill-btn theater-close-btn" id="btnTheaterClose" title="Küçült (Esc)">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M4 4L12 12M12 4L4 12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <span>Küçült</span>
+        </button>
+      </div>
+    </div>
+
+    <button class="theater-nav theater-prev hidden" id="btnTheaterPrev" title="Önceki Video">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M15 6L9 12L15 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button class="theater-nav theater-next hidden" id="btnTheaterNext" title="Sonraki Video">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M9 6L15 12L9 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+
+  <div class="app-shell">
+    <!-- Apple-style unified titlebar -->
+    <header class="titlebar" id="titlebar">
+      <div class="titlebar-left">
+        <div class="traffic-lights" id="trafficLights">
+          <button class="tl-btn tl-close" id="btnClose" title="Kapat" aria-label="Kapat">
+            <svg viewBox="0 0 12 12"><path d="M3.5 3.5L8.5 8.5M8.5 3.5L3.5 8.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </button>
+          <button class="tl-btn tl-min" id="btnMin" title="Küçült" aria-label="Küçült">
+            <svg viewBox="0 0 12 12"><path d="M3 6H9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </button>
+          <button class="tl-btn tl-max" id="btnMax" title="Büyüt" aria-label="Büyüt">
+            <svg viewBox="0 0 12 12"><path d="M3.5 5.5L6 3L8.5 5.5M3.5 6.5L6 9L8.5 6.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+
+        <div class="brand">
+          <div class="brand-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <defs>
+                <linearGradient id="prismGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#0A84FF"/>
+                  <stop offset="55%" stop-color="#5E5CE6"/>
+                  <stop offset="100%" stop-color="#BF5AF2"/>
+                </linearGradient>
+              </defs>
+              <rect x="2" y="2" width="20" height="20" rx="5.5" fill="url(#prismGrad)"/>
+              <path d="M9.6 8.2C9.6 7.5 10.35 7.06 10.95 7.42L16.3 10.72C16.88 11.08 16.88 11.92 16.3 12.28L10.95 15.58C10.35 15.94 9.6 15.5 9.6 14.8V8.2Z" fill="white"/>
+            </svg>
+          </div>
+          <span class="brand-name">Prism</span>
+        </div>
+      </div>
+
+      <div class="titlebar-center">
+        <div class="hw-pill" id="hwPill" title="Donanım Hızlandırma Durumu">
+          <span class="hw-dot" id="hwDot"></span>
+          <span id="hwText">Motor taranıyor…</span>
+        </div>
+      </div>
+
+      <div class="titlebar-right">
+        <button class="icon-pill-btn" id="btnAddTop" title="Birden çok video ekle">
+          <svg viewBox="0 0 18 18" fill="none"><path d="M9 3.5V14.5M3.5 9H14.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+          <span data-i18n="add_video">Video Ekle</span>
+        </button>
+        <button class="icon-pill-btn" id="btnAddFolderTop" title="Klasördeki tüm videoları ekle">
+          <svg viewBox="0 0 18 18" fill="none"><path d="M2.5 5.2C2.5 4.4 3.1 3.8 3.9 3.8H6.9L8.3 5.2H14.1C14.9 5.2 15.5 5.8 15.5 6.6V12.9C15.5 13.7 14.9 14.3 14.1 14.3H3.9C3.1 14.3 2.5 13.7 2.5 12.9V5.2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          <span data-i18n="folder">Klasör</span>
+        </button>
+        <button class="theme-toggle" id="btnSettings" title="Windows Entegrasyonu & Dil" aria-label="Ayarlar">
+          <svg viewBox="0 0 20 20" fill="none">
+            <path d="M3.5 6.5H16.5M3.5 13.5H16.5" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>
+            <circle cx="7.5" cy="6.5" r="2.1" fill="var(--bg-window)" stroke="currentColor" stroke-width="1.55"/>
+            <circle cx="12.5" cy="13.5" r="2.1" fill="var(--bg-window)" stroke="currentColor" stroke-width="1.55"/>
+          </svg>
+        </button>
+        <button class="theme-toggle" id="btnTheme" title="Açık / Koyu Tema Değiştir" aria-label="Tema Değiştir">
+          <svg class="icon-sun" viewBox="0 0 20 20" fill="none">
+            <circle cx="10" cy="10" r="3.6" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M10 2.5V4.2M10 15.8V17.5M17.5 10H15.8M4.2 10H2.5M15.3 4.7L14.1 5.9M5.9 14.1L4.7 15.3M15.3 15.3L14.1 14.1M5.9 5.9L4.7 4.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 20 20" fill="none">
+            <path d="M15.6 12.6A6.5 6.5 0 0 1 7.4 4.4A6.5 6.5 0 1 0 15.6 12.6Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Apple Control-Center Style Windows Integration & Language Popover -->
+    <div class="settings-popover hidden" id="settingsPopover">
+      <div class="pop-header">
+        <span class="pop-title" data-i18n="win_settings_title">Sistem & Tercihler</span>
+        <span class="pop-ver">v1.0.0</span>
+      </div>
+
+      <div class="pop-card">
+        <div class="pop-row">
+          <div class="pop-label">
+            <span data-i18n="lang_label">Dil / Language</span>
+            <span class="pop-sub" data-i18n="lang_sub">Arayüz dili</span>
+          </div>
+          <div class="mini-seg" id="langSeg">
+            <div class="seg-glider"></div>
+            <button class="mini-seg-btn active" data-val="tr">TR</button>
+            <button class="mini-seg-btn" data-val="en">EN</button>
+          </div>
+        </div>
+        <div class="row-divider"></div>
+        <label class="pop-row pop-row-click">
+          <div class="pop-label">
+            <span data-i18n="desktop_shortcut">Masaüstü Kısayolu</span>
+            <span class="pop-sub" data-i18n="desktop_shortcut_sub">Masaüstüne Prism simgesi ekle</span>
+          </div>
+          <span class="apple-switch">
+            <input type="checkbox" id="swDesktopShortcut" />
+            <span class="switch-slider"></span>
+          </span>
+        </label>
+        <div class="row-divider"></div>
+        <label class="pop-row pop-row-click">
+          <div class="pop-label">
+            <span data-i18n="context_menu">Sağ Tık Menüsü</span>
+            <span class="pop-sub" data-i18n="context_menu_sub">Video & klasörlerde "Prism ile Dönüştür"</span>
+          </div>
+          <span class="apple-switch">
+            <input type="checkbox" id="swContextMenu" />
+            <span class="switch-slider"></span>
+          </span>
+        </label>
+      </div>
+
+      <div class="pop-ffmpeg-box hidden" id="popFfmpegBox">
+        <span class="pop-ffmpeg-msg" data-i18n="ffmpeg_missing_short">FFmpeg kurulu değil</span>
+        <button class="apple-btn apple-btn-primary apple-btn-sm" id="btnInstallFfmpegPop" data-i18n="install_ffmpeg_btn">FFmpeg Kur (WinGet)</button>
+      </div>
+    </div>
+
+    <!-- Main two-column workspace -->
+    <main class="workspace">
+      <!-- LEFT: Video Player Stage & Multi-Queue -->
+      <section class="stage-pane">
+        <!-- Real-time Ambient Video Glow Aura -->
+        <div class="ambient-aura" id="ambientAura"></div>
+
+        <!-- Empty Dropzone -->
+        <div class="dropzone" id="dropzone">
+          <div class="dropzone-inner">
+            <div class="dropzone-glyph">
+              <svg viewBox="0 0 56 56" fill="none">
+                <rect x="6" y="12" width="44" height="32" rx="9" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="2"/>
+                <path d="M23.5 22.3C23.5 21.45 24.42 20.92 25.15 21.35L33.8 26.55C34.51 26.98 34.51 28.02 33.8 28.45L25.15 33.65C24.42 34.08 23.5 33.55 23.5 32.7V22.3Z" fill="currentColor"/>
+              </svg>
+            </div>
+            <h1 class="dropzone-title">Videolarınızı Buraya Bırakın</h1>
+            <p class="dropzone-desc">
+              Tek veya birden çok 4K/2K videoyu ya da bir klasörü sürükleyin; anında izleyip kırpın ve saniyeler içinde dönüştürün.
+            </p>
+            <div class="dropzone-actions">
+              <button class="apple-btn apple-btn-primary" id="btnPickEmpty">
+                <svg viewBox="0 0 18 18" fill="none"><path d="M9 3.5V14.5M3.5 9H14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <span>Videoları Seç</span>
+              </button>
+              <button class="apple-btn apple-btn-secondary" id="btnPickFolderEmpty">
+                <svg viewBox="0 0 18 18" fill="none"><path d="M2.5 5.2C2.5 4.4 3.1 3.8 3.9 3.8H6.9L8.3 5.2H14.1C14.9 5.2 15.5 5.8 15.5 6.6V12.9C15.5 13.7 14.9 14.3 14.1 14.3H3.9C3.1 14.3 2.5 13.7 2.5 12.9V5.2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                <span>Klasör Ekle</span>
+              </button>
+            </div>
+            <div class="format-chips">
+              <span>MP4</span><span>MKV</span><span>MOV</span><span>WEBM</span><span>AVI</span><span>TS</span>
+            </div>
+            <!-- Shown automatically for new GitHub users if FFmpeg is missing -->
+            <div class="ffmpeg-onboard hidden" id="ffmpegOnboard">
+              <div class="ffmpeg-onboard-text" data-i18n="ffmpeg_onboard_desc">Dönüştürme motoru (FFmpeg) bu bilgisayarda bulunamadı.</div>
+              <button class="apple-btn apple-btn-primary apple-btn-sm" id="btnInstallFfmpegMain" data-i18n="install_ffmpeg_btn">FFmpeg Kur (WinGet)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Loaded Video View (2-pane compact, auto-morphs to 3-pane Apple Pro Studio when maximized) -->
+        <div class="media-view hidden" id="mediaView">
+          <div class="hero-stage-col">
+            <!-- Hero Apple QuickTime-Style Player Card -->
+            <div class="hero-card" id="heroCard">
+            <!-- Stable Layout Slot for FLIP Cinema Expansion -->
+            <div class="player-slot" id="playerSlot">
+              <div class="hero-player-wrap" id="heroPlayerWrap">
+                <video id="heroVideo" class="hero-video" preload="metadata" playsinline></video>
+                <img id="heroThumb" class="hero-thumb-bg hidden" alt="Video önizleme" />
+
+                <!-- Top Glass Badges + Source/Output Switcher -->
+                <div class="hero-badges-top">
+                  <div class="hero-top-left">
+                    <span class="glass-badge" id="heroSrcResBadge">2K QHD</span>
+                    <span class="glass-badge glass-badge-trim hidden" id="heroTrimBadge">✂ 00:00</span>
+                    <div class="source-switch hidden" id="sourceSwitch">
+                      <button class="src-sw-btn active" data-src="original">Kaynak</button>
+                      <button class="src-sw-btn" data-src="converted">Çıktı</button>
+                    </div>
+                  </div>
+                  <span class="glass-badge" id="heroDurationBadge">00:00</span>
+                </div>
+
+                <!-- Center Apple Frosted Play Button -->
+                <button class="player-big-play" id="btnBigPlay" title="Oynat / Duraklat (Boşluk)" aria-label="Oynat">
+                  <svg viewBox="0 0 28 28" fill="none">
+                    <path d="M10 7.6C10 6.75 10.92 6.23 11.65 6.66L21.1 12.26C21.81 12.68 21.81 13.72 21.1 14.14L11.65 19.74C10.92 20.17 10 19.65 10 18.8V7.6Z" fill="currentColor"/>
+                  </svg>
+                </button>
+
+                <!-- Unsupported Preview Fallback Overlay -->
+                <div class="player-fallback hidden" id="playerFallback">
+                  <div class="fallback-pill">
+                    <span>Bu format yerleşik önizlemede oynatılamıyor</span>
+                    <button class="fallback-open-btn" id="btnOpenExternalPreview">Oynatıcıda Aç</button>
+                  </div>
+                </div>
+
+                <div class="hero-thumb-gradient"></div>
+
+                <!-- Info overlay (visible when idle/paused) -->
+                <div class="hero-title-overlay" id="heroTitleOverlay">
+                  <div class="hero-filename" id="heroFilename">video.mp4</div>
+                  <div class="hero-meta-line" id="heroMetaLine">2560 × 1440 • 60 fps • H.264 • 184 MB</div>
+                </div>
+
+                <!-- QuickTime-style Floating Glass Player Controls -->
+                <div class="qt-controls" id="qtControls">
+                  <button class="qt-btn" id="btnPlayPause" title="Oynat / Duraklat (Boşluk)" aria-label="Oynat">
+                    <svg class="ico-play" viewBox="0 0 18 18" fill="none">
+                      <path d="M5.5 4.1C5.5 3.55 6.1 3.21 6.57 3.49L13.7 7.74C14.16 8.01 14.16 8.69 13.7 8.96L6.57 13.21C6.1 13.49 5.5 13.15 5.5 12.6V4.1Z" fill="currentColor"/>
+                    </svg>
+                    <svg class="ico-pause hidden" viewBox="0 0 18 18" fill="none">
+                      <rect x="4.5" y="3.5" width="3.2" height="11" rx="1.1" fill="currentColor"/>
+                      <rect x="10.3" y="3.5" width="3.2" height="11" rx="1.1" fill="currentColor"/>
+                    </svg>
+                  </button>
+
+                  <span class="qt-time" id="qtCurrent">00:00</span>
+
+                  <div class="qt-seek-wrap">
+                    <input type="range" id="qtSeek" class="qt-seek" min="0" max="1000" value="0" step="1" aria-label="Video zamanı" />
+                  </div>
+
+                  <span class="qt-time qt-time-dim" id="qtTotal">00:00</span>
+
+                  <div class="qt-vol-group">
+                    <button class="qt-btn" id="btnMute" title="Sesi Aç / Kapat" aria-label="Ses">
+                      <svg class="ico-vol" viewBox="0 0 18 18" fill="none">
+                        <path d="M3.5 7.2H6.2L9.8 4.2V13.8L6.2 10.8H3.5C3 10.8 2.6 10.4 2.6 9.9V8.1C2.6 7.6 3 7.2 3.5 7.2Z" fill="currentColor"/>
+                        <path d="M12.1 6.6C12.9 7.3 13.3 8.1 13.3 9C13.3 9.9 12.9 10.7 12.1 11.4M13.8 4.9C15 6 15.6 7.4 15.6 9C15.6 10.6 15 12 13.8 13.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                      </svg>
+                      <svg class="ico-mute hidden" viewBox="0 0 18 18" fill="none">
+                        <path d="M3.5 7.2H6.2L9.8 4.2V13.8L6.2 10.8H3.5C3 10.8 2.6 10.4 2.6 9.9V8.1C2.6 7.6 3 7.2 3.5 7.2Z" fill="currentColor"/>
+                        <path d="M12.2 6.8L15.6 11.2M15.6 6.8L12.2 11.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                      </svg>
+                    </button>
+                    <input type="range" id="qtVol" class="qt-vol" min="0" max="1" step="0.02" value="1" aria-label="Ses seviyesi" />
+                  </div>
+
+                  <button class="qt-btn" id="btnTrimToggle" title="Videoyu Kırp (Başlangıç / Bitiş)" aria-label="Kırp">
+                    <svg viewBox="0 0 18 18" fill="none">
+                      <circle cx="5.2" cy="5.5" r="2.1" stroke="currentColor" stroke-width="1.45"/>
+                      <circle cx="5.2" cy="12.5" r="2.1" stroke="currentColor" stroke-width="1.45"/>
+                      <path d="M7.1 6.6L14.5 11.8M7.1 11.4L14.5 6.2" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/>
+                    </svg>
+                  </button>
+
+                  <button class="qt-btn" id="btnFullscreen" title="Sinema Görünümüne Büyüt (Çift Tıkla)" aria-label="Büyüt">
+                    <svg class="ico-expand" viewBox="0 0 18 18" fill="none">
+                      <path d="M3.5 6.8V4.4C3.5 3.9 3.9 3.5 4.4 3.5H6.8M11.2 3.5H13.6C14.1 3.5 14.5 3.9 14.5 4.4V6.8M14.5 11.2V13.6C14.5 14.1 14.1 14.5 13.6 14.5H11.2M6.8 14.5H4.4C3.9 14.5 3.5 14.1 3.5 13.6V11.2" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/>
+                    </svg>
+                    <svg class="ico-shrink hidden" viewBox="0 0 18 18" fill="none">
+                      <path d="M6.8 3.5V5.9C6.8 6.4 6.4 6.8 5.9 6.8H3.5M14.5 6.8H12.1C11.6 6.8 11.2 6.4 11.2 5.9V3.5M11.2 14.5V12.1C11.2 11.6 11.6 11.2 12.1 11.2H14.5M3.5 11.2H5.9C6.4 11.2 6.8 11.6 6.8 12.1V14.5" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Apple QuickTime Collapsible Visual Trim Drawer -->
+            <div class="trim-drawer" id="trimDrawer">
+              <div class="trim-drawer-inner">
+                <div class="trim-top-row">
+                  <div class="trim-label-group">
+                    <span class="trim-dot"></span>
+                    <span class="trim-title">Hızlı Kırpma</span>
+                    <span class="trim-range-text" id="trimRangeText">00:00 – 00:00 (0 sn)</span>
+                  </div>
+                  <div class="trim-mini-actions">
+                    <button class="trim-chip" id="btnTrimSetIn" title="Oynatıcının şimdiki anını başlangıç yap">Başlangıç = Şu An</button>
+                    <button class="trim-chip" id="btnTrimSetOut" title="Oynatıcının şimdiki anını bitiş yap">Bitiş = Şu An</button>
+                    <button class="trim-chip trim-chip-reset" id="btnTrimReset">Sıfırla</button>
+                  </div>
+                </div>
+                <div class="trim-track-wrap" id="trimTrackWrap">
+                  <div class="trim-track-bg"></div>
+                  <div class="trim-active-bar" id="trimActiveBar"></div>
+                  <div class="trim-playhead" id="trimPlayhead"></div>
+                  <input type="range" id="trimInRange" class="trim-range trim-range-in" min="0" max="1000" value="0" step="1" aria-label="Başlangıç kırpma" />
+                  <input type="range" id="trimOutRange" class="trim-range trim-range-out" min="0" max="1000" value="1000" step="1" aria-label="Bitiş kırpma" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Resolution Transformation Strip + Animated Storage Savings Bar -->
+            <div class="transform-strip">
+              <div class="transform-top">
+                <div class="transform-side">
+                  <span class="transform-label">KAYNAK</span>
+                  <span class="transform-val" id="srcDimVal">2560 × 1440</span>
+                </div>
+                <div class="transform-mid">
+                  <div class="transform-arrow" id="transformArrow">
+                    <svg viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13.5 6.5M19 12L13.5 17.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                </div>
+                <div class="transform-side transform-side-right">
+                  <span class="transform-label">HEDEF <span class="target-tag" id="targetTag">1080p</span></span>
+                  <span class="transform-val transform-val-accent" id="dstDimVal">1920 × 1080</span>
+                </div>
+              </div>
+
+              <!-- Pre-conversion MB Drop / Storage Comparison Bar -->
+              <div class="savings-bar-wrap" id="savingsBarWrap">
+                <div class="savings-row">
+                  <span class="savings-sizes">
+                    <span id="estSrcSize">167 MB</span>
+                    <span class="savings-sep">→</span>
+                    <strong id="estDstSize">~34 MB</strong>
+                  </span>
+                  <span class="savings-badge" id="savingsBadge">-133 MB • %80 düşer</span>
+                </div>
+                <div class="savings-track" title="Tahmini dosya boyutu oranı">
+                  <div class="savings-fill" id="savingsFill" style="width: 40%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          </div>
+
+          <!-- Multi-Video Queue Section (Becomes full-height Left Sidebar when maximized) -->
+          <div class="queue-section">
+            <div class="queue-header">
+              <span class="section-caption">KUYRUK (<span id="queueCount">0</span>)<span id="queueTotalSize" class="caption-sub"></span></span>
+              <div class="queue-actions">
+                <button class="text-btn" id="btnAddMore">+ Video</button>
+                <button class="text-btn" id="btnAddFolderMore">+ Klasör</button>
+                <button class="text-btn text-btn-danger" id="btnClearQueue">Temizle</button>
+              </div>
+            </div>
+            <!-- Compact Search & Sort Bar (auto-appears when 4+ videos in queue) -->
+            <div class="queue-tools hidden" id="queueTools">
+              <div class="queue-search-wrap">
+                <svg class="q-search-ico" viewBox="0 0 16 16" fill="none"><circle cx="7.2" cy="7.2" r="4.6" stroke="currentColor" stroke-width="1.5"/><path d="M10.8 10.8L13.8 13.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                <input type="text" id="queueSearch" class="queue-search" placeholder="Videolarda ara…" autocomplete="off" />
+              </div>
+              <select id="queueSort" class="queue-sort-select" title="Kuyruğu Sırala">
+                <option value="added">Eklenme</option>
+                <option value="size_desc">Boyut ↓</option>
+                <option value="dur_desc">Süre ↓</option>
+                <option value="name_asc">Ad A–Z</option>
+              </select>
+            </div>
+            <div class="queue-list" id="queueList"></div>
+          </div>
+        </div>
+
+        <!-- Probing indicator -->
+        <div class="toast-banner hidden" id="probingToast">
+          <div class="spinner"></div>
+          <span id="probingText">Videolar analiz ediliyor…</span>
+        </div>
+      </section>
+
+      <!-- RIGHT: Apple System Settings-style Inspector with Gliding Spring Pills -->
+      <aside class="inspector-pane">
+        <div class="inspector-scroll">
+          <!-- Group 1: Resolution (2D Gliding Apple Highlight) -->
+          <div class="setting-group">
+            <div class="group-header">
+              <span class="group-title">Çözünürlük</span>
+              <span class="group-hint" id="resHint">En boy oranı korunur</span>
+            </div>
+            <div class="res-grid" id="resGrid">
+              <div class="res-glider" id="resGlider"></div>
+              <button class="res-card" data-res="2160">
+                <span class="res-name">4K</span>
+                <span class="res-sub">2160p</span>
+              </button>
+              <button class="res-card" data-res="1440">
+                <span class="res-name">2K</span>
+                <span class="res-sub">1440p</span>
+              </button>
+              <button class="res-card active" data-res="1080">
+                <span class="res-name">1080p</span>
+                <span class="res-sub">Full HD</span>
+              </button>
+              <button class="res-card" data-res="720">
+                <span class="res-name">720p</span>
+                <span class="res-sub">HD</span>
+              </button>
+              <button class="res-card" data-res="480">
+                <span class="res-name">480p</span>
+                <span class="res-sub">SD</span>
+              </button>
+              <button class="res-card" data-res="custom">
+                <span class="res-name">Özel</span>
+                <span class="res-sub">Boyut</span>
+              </button>
+            </div>
+
+            <!-- Custom dimensions input -->
+            <div class="custom-res-row hidden" id="customResRow">
+              <div class="num-field">
+                <label for="customW" data-i18n="width">Genişlik</label>
+                <input id="customW" type="number" min="128" max="7680" step="2" value="1920" />
+              </div>
+              <span class="times-sep">×</span>
+              <div class="num-field">
+                <label for="customH" data-i18n="height">Yükseklik</label>
+                <input id="customH" type="number" min="128" max="4320" step="2" value="1080" />
+              </div>
+            </div>
+
+            <!-- Smart Skip Filter Bar -->
+            <div class="smart-skip-bar" id="smartSkipBar">
+              <label class="smart-skip-left">
+                <span class="apple-switch apple-switch-sm">
+                  <input type="checkbox" id="swSmartSkip" />
+                  <span class="switch-slider"></span>
+                </span>
+                <span class="smart-skip-text" id="smartSkipLabel">1080p ve altını otomatik atla</span>
+              </label>
+              <button class="skip-prune-btn hidden" id="btnPruneSkipped" title="Atlanacak videoları kuyruktan kaldır">
+                <span id="skipCountLabel">0 atlanacak</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Group 2: Speed & Quality (Spring Gliding Segmented Control) -->
+          <div class="setting-group">
+            <div class="group-header">
+              <span class="group-title">Dönüştürme Hızı</span>
+              <span class="group-hint" id="speedHint">GPU ile maksimum hız</span>
+            </div>
+            <div class="segmented" id="speedSeg" data-value="turbo">
+              <div class="seg-glider"></div>
+              <button class="seg-btn active" data-val="turbo">
+                <svg class="seg-ico" viewBox="0 0 16 16" fill="none"><path d="M9.1 2.2L3.8 8.8H8L6.9 13.8L12.2 7.2H8L9.1 2.2Z" fill="currentColor"/></svg>
+                <span>En Hızlı</span>
+              </button>
+              <button class="seg-btn" data-val="balanced">Dengeli</button>
+              <button class="seg-btn" data-val="quality">Yüksek Kalite</button>
+            </div>
+          </div>
+
+          <!-- Group 3: Format, Codec, Discord Size Target, FPS & Audio -->
+          <div class="setting-group">
+            <div class="group-header">
+              <span class="group-title">Çıktı Ayarları</span>
+            </div>
+            <div class="apple-list-card">
+              <div class="apple-row">
+                <div class="row-label">Format</div>
+                <div class="mini-seg" id="formatSeg">
+                  <div class="seg-glider"></div>
+                  <button class="mini-seg-btn active" data-val="mp4">MP4</button>
+                  <button class="mini-seg-btn" data-val="mkv">MKV</button>
+                  <button class="mini-seg-btn" data-val="mov">MOV</button>
+                </div>
+              </div>
+              <div class="row-divider"></div>
+              <div class="apple-row">
+                <div class="row-label">
+                  <span>Kodek</span>
+                  <span class="row-sub" id="codecSub">Hızlı & her yerde açılır</span>
+                </div>
+                <div class="mini-seg" id="codecSeg">
+                  <div class="seg-glider"></div>
+                  <button class="mini-seg-btn active" data-val="h264">H.264</button>
+                  <button class="mini-seg-btn" data-val="hevc">H.265</button>
+                  <button class="mini-seg-btn" data-val="av1">AV1</button>
+                </div>
+              </div>
+              <div class="row-divider"></div>
+              <div class="apple-row">
+                <div class="row-label">
+                  <span>Boyut Hedefi</span>
+                  <span class="row-sub" id="targetSizeSub">Otomatik kalite</span>
+                </div>
+                <div class="mini-seg" id="targetSizeSeg">
+                  <div class="seg-glider"></div>
+                  <button class="mini-seg-btn active" data-val="auto">Serbest</button>
+                  <button class="mini-seg-btn" data-val="10">10 MB</button>
+                  <button class="mini-seg-btn" data-val="25">25 MB</button>
+                  <button class="mini-seg-btn" data-val="50">50 MB</button>
+                </div>
+              </div>
+              <div class="row-divider"></div>
+              <div class="apple-row">
+                <div class="row-label">FPS & Ses</div>
+                <div class="dual-inline">
+                  <select class="apple-select apple-select-sm" id="fpsSelect" title="Kare Hızı">
+                    <option value="original" selected>Orijinal FPS</option>
+                    <option value="60">60 fps</option>
+                    <option value="30">30 fps</option>
+                    <option value="24">24 fps</option>
+                  </select>
+                  <button class="audio-pill-btn" id="btnMuteToggle" title="Sesi Koru / Sesi Kaldır">
+                    <svg class="aud-on" viewBox="0 0 16 16" fill="none">
+                      <path d="M2.8 6.3H5.2L8.4 3.6V12.4L5.2 9.7H2.8C2.3 9.7 2 9.3 2 8.9V7.1C2 6.7 2.3 6.3 2.8 6.3Z" fill="currentColor"/>
+                      <path d="M10.7 5.8C11.4 6.4 11.8 7.2 11.8 8C11.8 8.8 11.4 9.6 10.7 10.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                    </svg>
+                    <svg class="aud-off hidden" viewBox="0 0 16 16" fill="none">
+                      <path d="M2.8 6.3H5.2L8.4 3.6V12.4L5.2 9.7H2.8C2.3 9.7 2 9.3 2 8.9V7.1C2 6.7 2.3 6.3 2.8 6.3Z" fill="currentColor"/>
+                      <path d="M10.6 6L13.8 10M13.8 6L10.6 10" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/>
+                    </svg>
+                    <span id="audioToggleLabel">Sesli</span>
+                  </button>
+                </div>
+              </div>
+              <div class="row-divider"></div>
+              <div class="apple-row">
+                <div class="row-label">
+                  <span data-i18n="engine_parallel">Motor & Paralel</span>
+                  <span class="row-sub" id="encoderSub">Çift GPU eşzamanlı hız</span>
+                </div>
+                <div class="dual-inline">
+                  <select class="apple-select apple-select-sm" id="encoderSelect">
+                    <option value="auto" selected>Otomatik</option>
+                  </select>
+                  <div class="mini-seg" id="parallelSeg" title="Aynı anda dönüştürülecek video sayısı">
+                    <div class="seg-glider"></div>
+                    <button class="mini-seg-btn" data-val="1">1x</button>
+                    <button class="mini-seg-btn active" data-val="2">2x</button>
+                    <button class="mini-seg-btn" data-val="3">3x</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Group 4: Output Destination & Mode -->
+          <div class="setting-group">
+            <div class="group-header">
+              <span class="group-title">Kayıt & Dosya Modu</span>
+            </div>
+            <div class="apple-list-card">
+              <div class="apple-row">
+                <div class="row-label">
+                  <span>Kaydetme Modu</span>
+                  <span class="row-sub" id="outputModeSub">Orijinal dosya korunur</span>
+                </div>
+                <div class="mini-seg" id="outputModeSeg">
+                  <div class="seg-glider"></div>
+                  <button class="mini-seg-btn active" data-val="copy">Kopya Kaydet</button>
+                  <button class="mini-seg-btn" data-val="replace">Değiştir</button>
+                </div>
+              </div>
+              <div class="row-divider" id="outputDirDivider"></div>
+              <div class="apple-row output-row" id="outputDirRow">
+                <div class="output-path-wrap">
+                  <svg class="folder-ico" viewBox="0 0 18 18" fill="none">
+                    <path d="M2.2 5.2C2.2 4.3 2.9 3.6 3.8 3.6H6.9L8.3 5.1H14.2C15.1 5.1 15.8 5.8 15.8 6.7V13.1C15.8 14 15.1 14.7 14.2 14.7H3.8C2.9 14.7 2.2 14 2.2 13.1V5.2Z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/>
+                  </svg>
+                  <span class="output-path-text" id="outputDirLabel">Kaynak klasörüyle aynı</span>
+                </div>
+                <div class="output-btns">
+                  <button class="chip-btn hidden" id="btnResetDir" title="Kaynak klasörüne sıfırla">Sıfırla</button>
+                  <button class="chip-btn" id="btnPickDir">Değiştir…</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Group 5: Batch Summary Card (shown gracefully on tall/maximized screens when videos are loaded) -->
+          <div class="setting-group batch-summary-group hidden" id="batchSummaryGroup">
+            <div class="group-header">
+              <span class="group-title">Toplu Dönüşüm Özeti</span>
+            </div>
+            <div class="apple-list-card batch-summary-card">
+              <div class="batch-stat-grid">
+                <div class="batch-stat">
+                  <span class="batch-stat-label">Kuyruk</span>
+                  <strong class="batch-stat-val" id="bsCount">0 video</strong>
+                </div>
+                <div class="batch-stat">
+                  <span class="batch-stat-label">Toplam Boyut</span>
+                  <strong class="batch-stat-val" id="bsOrig">0 MB</strong>
+                </div>
+                <div class="batch-stat">
+                  <span class="batch-stat-label">Tahmini Çıktı</span>
+                  <strong class="batch-stat-val" id="bsEst">~0 MB</strong>
+                </div>
+                <div class="batch-stat">
+                  <span class="batch-stat-label">Açılacak Alan</span>
+                  <strong class="batch-stat-val batch-stat-green" id="bsSaved">0 MB</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Action Dock -->
+        <div class="action-dock">
+          <!-- Idle CTA -->
+          <div id="dockIdle" class="dock-state">
+            <button class="apple-btn apple-btn-primary apple-btn-lg" id="btnConvert" disabled>
+              <svg viewBox="0 0 20 20" fill="none"><path d="M11.2 2.8L4.8 11H10L8.8 17.2L15.2 9H10L11.2 2.8Z" fill="currentColor"/></svg>
+              <span id="btnConvertLabel">Dönüştür</span>
+            </button>
+          </div>
+
+          <!-- Active Progress State -->
+          <div id="dockRunning" class="dock-state hidden">
+            <div class="progress-card">
+              <div class="progress-top">
+                <div class="progress-status">
+                  <span class="progress-title" id="progTitle">Dönüştürülüyor…</span>
+                  <span class="progress-pct" id="progPct">0%</span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" id="progFill" style="width: 0%"></div>
+                </div>
+                <div class="progress-metrics">
+                  <span id="progSpeed">--x hız</span>
+                  <span id="progFps">-- fps</span>
+                  <span id="progEta">Hesaplanıyor…</span>
+                </div>
+              </div>
+              <button class="apple-btn apple-btn-secondary apple-btn-sm" id="btnCancel">İptal Et</button>
+            </div>
+          </div>
+
+          <!-- Completed Summary State with Animated Checkmark & Sparkle Burst -->
+          <div id="dockDone" class="dock-state hidden">
+            <div class="done-card">
+              <div class="done-top">
+                <div class="done-check" id="doneCheck">
+                  <div class="sparkle-burst" id="sparkleBurst"></div>
+                  <svg viewBox="0 0 20 20" fill="none">
+                    <path class="check-path" d="M5 10.4L8.4 13.8L15.2 6.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+                <div class="done-text">
+                  <div class="done-title" id="doneTitle">Dönüştürme Tamamlandı</div>
+                  <div class="done-sub" id="doneSub">2.1 saniyede tamamlandı</div>
+                </div>
+              </div>
+              <div class="done-actions">
+                <button class="apple-btn apple-btn-secondary apple-btn-sm" id="btnRevealDone">Klasörde Göster</button>
+                <button class="apple-btn apple-btn-primary apple-btn-sm" id="btnWatchDone">Burada İzle</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Error / info toast -->
+  <div class="floating-toast hidden" id="floatingToast"></div>
+
+  <script>/*__INLINE_JS__*/</script>
+</body>
+</html>
