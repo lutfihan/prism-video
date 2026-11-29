@@ -20,7 +20,7 @@
 
 | Compact Apple Light Mode | Maximized 3-Pane Dark Pro Studio |
 | :---: | :---: |
-| ![Prism Light Mode](docs/preview-light.png) | ![Prism Dark Studio](docs/preview-studio-dark.png) |
+| <a href="https://raw.githubusercontent.com/lutfihan/prism-video/main/docs/preview-light.png" target="_blank"><img src="https://raw.githubusercontent.com/lutfihan/prism-video/main/docs/preview-light.png" alt="Prism Light Mode" /></a> | <a href="https://raw.githubusercontent.com/lutfihan/prism-video/main/docs/preview-studio-dark.png" target="_blank"><img src="https://raw.githubusercontent.com/lutfihan/prism-video/main/docs/preview-studio-dark.png" alt="Prism Dark Studio" /></a> |
 
 ---
 
